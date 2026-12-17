@@ -217,12 +217,12 @@ export const upload = forge
     }
   })
   .callback(
-    async ({ db, io, media: { files }, core: { tasks, storage }, response }) => {
+    async ({ db, socket, media: { files }, core: { tasks, storage }, response }) => {
       if (!files || files.length === 0) {
         return response.badRequest('No files provided')
       }
 
-      const taskId = tasks.add(io, {
+      const taskId = tasks.add(socket.internal, {
         module: 'scoresLibrary',
         description: 'Uploading music scores from local',
         progress: {
@@ -272,7 +272,7 @@ export const upload = forge
             Object.entries(groups).filter(([, group]) => group.pdf)
           )
 
-          tasks.update(io, taskId, {
+          tasks.update(socket.internal, taskId, {
             status: 'running',
             progress: {
               left: Object.keys(groups).length,
@@ -282,9 +282,9 @@ export const upload = forge
 
           setLeft(Object.keys(groups).length)
 
-          processFiles(db, storage, groups, io, taskId, tasks)
+          processFiles(db, storage, groups, socket.internal, taskId, tasks)
         } catch (error) {
-          tasks.update(io, taskId, {
+          tasks.update(socket.internal, taskId, {
             status: 'failed',
             error: error instanceof Error ? error.message : 'Unknown error'
           })

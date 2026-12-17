@@ -133,7 +133,7 @@ export const download = forge
     async ({
       db,
       body: { cookie, id, name, mainArtist, audioUrl },
-      io,
+      socket,
       core: { tasks, storage },
       response
     }) => {
@@ -141,7 +141,7 @@ export const download = forge
         return response.badRequest('Cookie is required')
       }
 
-      const taskId = tasks.add(io, {
+      const taskId = tasks.add(socket.internal, {
         module: 'scoresLibrary',
         description: `Downloading tab ${name} (${id}) from Guitar World`,
         status: 'pending'
@@ -149,7 +149,7 @@ export const download = forge
 
       ;(async () => {
         try {
-          tasks.update(io, taskId, {
+          tasks.update(socket.internal, taskId, {
             status: 'running',
             progress: 0
           })
@@ -171,7 +171,7 @@ export const download = forge
           const pics = Array.isArray(picObject[0]) ? picObject[0] : picObject
 
           if (pics.length === 0) {
-            tasks.update(io, taskId, {
+            tasks.update(socket.internal, taskId, {
               status: 'failed',
               error: 'No pictures found for this tab'
             })
@@ -235,7 +235,7 @@ export const download = forge
             }
 
             if (!fs.existsSync(`./medium/${id}.pdf`)) {
-              tasks.update(io, taskId, {
+              tasks.update(socket.internal, taskId, {
                 status: 'failed',
                 error: 'PDF file not found'
               })
@@ -287,13 +287,13 @@ export const download = forge
             fs.rmSync(folder, { recursive: true })
             fs.unlinkSync(`./medium/${id}.pdf`)
 
-            tasks.update(io, taskId, {
+            tasks.update(socket.internal, taskId, {
               status: 'completed',
               data: newEntry
             })
           })
         } catch (error) {
-          tasks.update(io, taskId, {
+          tasks.update(socket.internal, taskId, {
             status: 'failed',
             error: error instanceof Error ? error.message : 'Unknown error'
           })
