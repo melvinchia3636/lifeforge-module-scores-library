@@ -23,7 +23,7 @@ function Header({
 
     input.type = 'file'
     input.multiple = true
-    input.accept = '.pdf,.mp3,.mscz'
+    input.accept = '.pdf'
 
     input.onchange = async e => {
       const files = (e.target as HTMLInputElement).files
@@ -40,10 +40,10 @@ function Header({
 
       if (
         Array.from(files).some(
-          f => !['pdf', 'mp3', 'mscz'].includes(f.name.split('.').pop()!)
+          f => f.name.split('.').pop()?.toLowerCase() !== 'pdf'
         )
       ) {
-        toast.error('Only PDF, MP3, and MSCZ files are allowed!')
+        toast.error('Only PDF files are allowed!')
 
         return
       }

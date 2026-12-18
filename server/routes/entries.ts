@@ -12,8 +12,6 @@ import {
 import { createSelectSchema } from 'drizzle-orm/zod'
 import z from 'zod'
 
-import type { StagedFile } from '@lifeforge/file-storage'
-
 import forge from '../forge'
 import { scoreEntries, scoreTypes } from '../schema.drizzle'
 import { processFiles, setLeft } from '../utils/uploadFiles'
@@ -234,55 +232,26 @@ export const upload = forge
 
       ;(async () => {
         try {
-          let groups: Record<
-            string,
-            {
-              pdf: StagedFile | null
-              mscz: StagedFile | null
-              mp3: StagedFile | null
-            }
-          > = {}
-
-          for (const file of files) {
+          const pdfFiles = files.filter(file => {
             const originalName = Buffer.from(
               file.originalName,
               'latin1'
             ).toString('utf-8')
 
-            const extension = originalName.split('.').pop()
-
-            if (!extension || !['mscz', 'mp3', 'pdf'].includes(extension)) {
-              continue
-            }
-
-            const name = originalName.split('.').slice(0, -1).join('.')
-
-            if (!groups[name]) {
-              groups[name] = {
-                pdf: null,
-                mscz: null,
-                mp3: null
-              }
-            }
-
-            groups[name][extension as 'pdf' | 'mscz' | 'mp3'] = file
-          }
-
-          groups = Object.fromEntries(
-            Object.entries(groups).filter(([, group]) => group.pdf)
-          )
+            return originalName.split('.').pop()?.toLowerCase() === 'pdf'
+          })
 
           tasks.update(socket.internal, taskId, {
             status: 'running',
             progress: {
-              left: Object.keys(groups).length,
-              total: Object.keys(groups).length
+              left: pdfFiles.length,
+              total: pdfFiles.length
             }
           })
 
-          setLeft(Object.keys(groups).length)
+          setLeft(pdfFiles.length)
 
-          processFiles(db, storage, groups, socket.internal, taskId, tasks)
+          processFiles(db, storage, pdfFiles, socket.internal, taskId, tasks)
         } catch (error) {
           tasks.update(socket.internal, taskId, {
             status: 'failed',

@@ -23,33 +23,18 @@ export function setLeft(value: number) {
 export const processFiles = async (
   db: ScoresDb,
   storage: FileStorage,
-  groups: Record<
-    string,
-    {
-      pdf: StagedFile | null
-      mscz: StagedFile | null
-      mp3: StagedFile | null
-    }
-  >,
+  files: StagedFile[],
   io: Server,
   taskId: string,
   tasks: CoreContext['tasks']
 ) => {
-  for (let groupIdx = 0; groupIdx < Object.keys(groups).length; groupIdx++) {
+  for (let fileIdx = 0; fileIdx < files.length; fileIdx++) {
     try {
-      const groupKey = Object.keys(groups)[groupIdx]
+      const file = files[fileIdx]
 
-      if (!groupKey) {
+      if (!file) {
         continue
       }
-
-      const group = groups[groupKey]
-
-      if (!group) {
-        continue
-      }
-
-      const file = group.pdf!
 
       const decodedName = Buffer.from(
         file.originalName,
@@ -85,22 +70,14 @@ export const processFiles = async (
             thumbs: ['0x512']
           })
 
-          const audioRef = group.mp3
-            ? await storage.save({ file: group.mp3 })
-            : null
-
-          const musescoreRef = group.mscz
-            ? await storage.save({ file: group.mscz })
-            : null
-
           await db.insert(scoreEntries).values({
             name,
             author: '',
             page_count: String(numpages),
             pdf: pdfRef?.key ?? '',
             thumbnail: thumbnailRef?.key ?? '',
-            audio: audioRef?.key ?? '',
-            musescore: musescoreRef?.key ?? ''
+            audio: '',
+            musescore: ''
           })
 
           fs.unlinkSync(`medium/${decodedName}.jpg`)
@@ -120,13 +97,13 @@ export const processFiles = async (
               status: 'running',
               progress: {
                 left,
-                total: Object.keys(groups).length
+                total: files.length
               }
             })
           }
         })
     } catch (err) {
-      console.error('Error processing group:', err)
+      console.error('Error processing file:', err)
       tasks.update(io, taskId, {
         status: 'failed',
         error: err instanceof Error ? err.message : 'Unknown error'
