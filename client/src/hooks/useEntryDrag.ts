@@ -9,13 +9,14 @@ export function useEntryDrag(entry: ScoreLibraryEntry) {
       item: {
         entryId: entry.id,
         entryName: entry.name,
-        entryAuthor: entry.author
+        entryAuthor: entry.author,
+        entryType: entry.type
       },
       collect: monitor => ({
         opacity: monitor.isDragging() ? 0.5 : 1,
         isDragging: !!monitor.isDragging()
       })
     }),
-    [entry.id, entry.name, entry.author]
+    [entry.id, entry.name, entry.author, entry.type]
   )
 }

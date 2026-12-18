@@ -1,11 +1,14 @@
 import type { ScoreLibraryCollection } from '@'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
+import { useDrop } from 'react-dnd'
 
 import {
+  Box,
   ConfirmationModal,
   ContextMenuItem,
   SidebarItem,
+  colorWithOpacity,
   toast,
   useModalStore
 } from '@lifeforge/ui'
@@ -25,6 +28,36 @@ function SidebarCollectionItem({
 }) {
   const queryClient = useQueryClient()
   const { open } = useModalStore()
+
+  const [{ isOver }, dropRef] = useDrop(
+    () => ({
+      accept: 'ENTRY',
+      drop: async (item: {
+        entryId: string
+        entryName: string
+        entryAuthor: string
+        entryType: string | null
+      }) => {
+        try {
+          await forgeAPI.entries.update.input({ id: item.entryId }).mutate({
+            name: item.entryName,
+            author: item.entryAuthor,
+            type: item.entryType ?? undefined,
+            collection: data.id
+          })
+          queryClient.invalidateQueries({
+            queryKey: forgeAPI.key
+          })
+        } catch {
+          toast.error('Failed to assign collection')
+        }
+      },
+      collect: monitor => ({
+        isOver: !!monitor.isOver()
+      })
+    }),
+    [data.id]
+  )
 
   const deleteMutation = useMutation(
     forgeAPI.collections.remove.input({ id: data.id }).mutationOptions({
@@ -52,36 +85,44 @@ function SidebarCollectionItem({
   }, [])
 
   return (
-    <SidebarItem
+    <Box
       key={data.id}
-      active={isActive}
-      contextMenuItems={
-        <>
-          <ContextMenuItem
-            icon="tabler:pencil"
-            label="edit"
-            onClick={() => {
-              open(ModifyCollectionModal, {
-                type: 'update',
-                initialData: data
-              })
-            }}
-          />
-          <ContextMenuItem
-            dangerous
-            icon="tabler:trash"
-            label="delete"
-            onClick={handleDelete}
-          />
-        </>
-      }
-      icon="tabler:folder"
-      label={data.name}
-      namespace={false}
-      number={data.amount}
-      onCancelButtonClick={() => onSelect(null)}
-      onClick={() => onSelect(data.id)}
-    />
+      ref={node => {
+        dropRef(node)
+      }}
+      bg={isOver ? { base: colorWithOpacity('custom-500', '20%') } : undefined}
+      r="lg"
+    >
+      <SidebarItem
+        active={isActive}
+        contextMenuItems={
+          <>
+            <ContextMenuItem
+              icon="tabler:pencil"
+              label="edit"
+              onClick={() => {
+                open(ModifyCollectionModal, {
+                  type: 'update',
+                  initialData: data
+                })
+              }}
+            />
+            <ContextMenuItem
+              dangerous
+              icon="tabler:trash"
+              label="delete"
+              onClick={handleDelete}
+            />
+          </>
+        }
+        icon="tabler:folder"
+        label={data.name}
+        namespace={false}
+        number={data.amount}
+        onCancelButtonClick={() => onSelect(null)}
+        onClick={() => onSelect(data.id)}
+      />
+    </Box>
   )
 }
 
