@@ -1,14 +1,5 @@
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  ilike,
-  isNull,
-  or,
-  sql
-} from 'drizzle-orm'
+import { execFile } from 'child_process'
+import { and, asc, count, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm'
 import { createSelectSchema } from 'drizzle-orm/zod'
 import z from 'zod'
 
@@ -180,6 +171,28 @@ export const list = forge
     }
   )
 
+export const checkMusescore = forge
+  .query({
+    description: 'Check if MuseScore CLI is installed',
+    output: {
+      OK: z.boolean()
+    }
+  })
+  .callback(async ({ response }) => {
+    const results = await Promise.all(
+      ['mscore', 'musescore'].map(
+        command =>
+          new Promise<boolean>(resolve => {
+            execFile(command, ['--version'], { timeout: 5000 }, error => {
+              resolve(!error)
+            })
+          })
+      )
+    )
+
+    return response.ok(results.some(Boolean))
+  })
+
 export const random = forge
   .query({
     description: 'Get a random score',
@@ -215,7 +228,13 @@ export const upload = forge
     }
   })
   .callback(
-    async ({ db, socket, media: { files }, core: { tasks, storage }, response }) => {
+    async ({
+      db,
+      socket,
+      media: { files },
+      core: { tasks, storage },
+      response
+    }) => {
       if (!files || files.length === 0) {
         return response.badRequest('No files provided')
       }
@@ -232,26 +251,23 @@ export const upload = forge
 
       ;(async () => {
         try {
-          const pdfFiles = files.filter(file => {
-            const originalName = Buffer.from(
-              file.originalName,
-              'latin1'
-            ).toString('utf-8')
-
-            return originalName.split('.').pop()?.toLowerCase() === 'pdf'
-          })
+          const scoreFiles = files.filter(file =>
+            ['pdf', 'mscz'].includes(
+              file.originalName.split('.').pop()?.toLowerCase() ?? ''
+            )
+          )
 
           tasks.update(socket.internal, taskId, {
             status: 'running',
             progress: {
-              left: pdfFiles.length,
-              total: pdfFiles.length
+              left: scoreFiles.length,
+              total: scoreFiles.length
             }
           })
 
-          setLeft(pdfFiles.length)
+          setLeft(scoreFiles.length)
 
-          processFiles(db, storage, pdfFiles, socket.internal, taskId, tasks)
+          processFiles(db, storage, scoreFiles, socket.internal, taskId, tasks)
         } catch (error) {
           tasks.update(socket.internal, taskId, {
             status: 'failed',
@@ -321,7 +337,12 @@ export const remove = forge
       return response.notFound()
     }
 
-    for (const key of [entry.thumbnail, entry.pdf, entry.audio, entry.musescore]) {
+    for (const key of [
+      entry.thumbnail,
+      entry.pdf,
+      entry.audio,
+      entry.musescore
+    ]) {
       if (key) {
         await core.storage.delete(key)
       }

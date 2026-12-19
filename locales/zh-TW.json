@@ -23,6 +23,10 @@
     "name": "標題"
   },
   "unknownAuthor": "未知作者",
+  "tooltips": {
+    "musescoreCliMissingTitle": "找不到 MuseScore CLI",
+    "musescoreCliRequired": "MuseScore 支援需要在主機上安裝 MuseScore 應用程式二進位檔。"
+  },
   "modals": {
     "guitarWorld": "吉他世界",
     "scoresLibrary": {

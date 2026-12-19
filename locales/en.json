@@ -23,6 +23,10 @@
     "name": "Title"
   },
   "unknownAuthor": "Unknown Author",
+  "tooltips": {
+    "musescoreCliMissingTitle": "MuseScore CLI Not Found",
+    "musescoreCliRequired": "MuseScore support requires the MuseScore app binary to be installed on the host machine."
+  },
   "modals": {
     "guitarWorld": "Guitar World",
     "scoresLibrary": {

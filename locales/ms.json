@@ -23,6 +23,10 @@
     "name": "Tajuk"
   },
   "unknownAuthor": "Pengarang Tidak Dikenali",
+  "tooltips": {
+    "musescoreCliMissingTitle": "MuseScore CLI Tidak Ditemui",
+    "musescoreCliRequired": "Sokongan MuseScore memerlukan binari aplikasi MuseScore dipasang pada mesin hos."
+  },
   "modals": {
     "guitarWorld": "Dunia Gitar",
     "scoresLibrary": {

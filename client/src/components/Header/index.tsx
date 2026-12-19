@@ -23,7 +23,7 @@ function Header({
 
     input.type = 'file'
     input.multiple = true
-    input.accept = '.pdf'
+    input.accept = '.pdf,.mscz'
 
     input.onchange = async e => {
       const files = (e.target as HTMLInputElement).files
@@ -39,69 +39,101 @@ function Header({
       }
 
       if (
-        Array.from(files).some(
-          f => f.name.split('.').pop()?.toLowerCase() !== 'pdf'
-        )
+        Array.from(files).some(f => {
+          const extension = f.name.split('.').pop()?.toLowerCase()
+
+          return extension !== 'pdf' && extension !== 'mscz'
+        })
       ) {
-        toast.error('Only PDF files are allowed!')
+        toast.error('Only PDF and MSCZ files are allowed!')
 
         return
       }
 
+      type UploadTaskUpdate = SocketEvent<
+        undefined,
+        {
+          left: number
+          total: number
+        }
+      >
+
+      const bufferedEvents: UploadTaskUpdate[] = []
+      let taskId: string | null = null
+
+      const handleTaskUpdate = (data: UploadTaskUpdate) => {
+        if (!data) return
+
+        if (taskId === null) {
+          bufferedEvents.push(data)
+
+          return
+        }
+
+        if (data.taskId !== taskId) return
+
+        if (data.status === 'failed') {
+          if (toastId.current !== null) {
+            toast.done(toastId.current)
+            toastId.current = null
+          }
+
+          console.error(data.error)
+          setTimeout(() => toast.error('Failed to upload scores!'), 100)
+          socket.off('taskPoolUpdate', handleTaskUpdate)
+
+          return
+        }
+
+        if (data.status === 'running') {
+          if (toastId.current === null) {
+            toastId.current = toast('Upload in Progress', {
+              progress: 0,
+              autoClose: false
+            })
+          }
+
+          toast.update(toastId.current, {
+            progress:
+              (data.progress!.total - data.progress!.left) /
+              data.progress!.total
+          })
+        }
+
+        if (data.status === 'completed') {
+          if (toastId.current !== null) {
+            toast.done(toastId.current)
+            toastId.current = null
+          }
+
+          queryClient.invalidateQueries({
+            queryKey: forgeAPI.key
+          })
+          socket.off('taskPoolUpdate', handleTaskUpdate)
+        }
+      }
+
+      socket.on('taskPoolUpdate', handleTaskUpdate)
+
       try {
-        const taskId = await forgeAPI.entries.upload.mutate({
+        taskId = await forgeAPI.entries.upload.mutate({
           files: Array.from(files)
         })
 
-        socket.on(
-          'taskPoolUpdate',
-          (
-            data: SocketEvent<
-              undefined,
-              {
-                left: number
-                total: number
-              }
-            >
-          ) => {
-            if (!data || data.taskId !== taskId) return
+        for (const data of bufferedEvents) {
+          handleTaskUpdate(data)
+        }
 
-            if (data.status === 'failed') {
-              toast.done(toastId.current!)
-              console.error(data.error)
-              toastId.current = null
-              setTimeout(() => toast.error('Failed to upload scores!'), 100)
-
-              return
-            }
-
-            if (data.status === 'running') {
-              if (toastId.current === null) {
-                toastId.current = toast('Upload in Progress', {
-                  progress: 0,
-                  autoClose: false
-                })
-              }
-
-              toast.update(toastId.current, {
-                progress:
-                  (data.progress!.total - data.progress!.left) /
-                  data.progress!.total
-              })
-            }
-
-            if (data.status === 'completed') {
-              toast.done(toastId.current!)
-              toastId.current = null
-              queryClient.invalidateQueries({
-                queryKey: forgeAPI.key
-              })
-            }
-          }
-        )
+        bufferedEvents.length = 0
       } catch (error) {
+        socket.off('taskPoolUpdate', handleTaskUpdate)
         console.error(error)
-        toast.done(toastId.current!)
+
+        if (toastId.current !== null) {
+          toast.done(toastId.current)
+          toastId.current = null
+        }
+
         setTimeout(() => toast.error('Failed to upload scores'), 100)
       }
     }

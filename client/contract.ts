@@ -1,3 +1,4 @@
+export type EndpointEntriesCheckMusescore_OutputOK = boolean;
 export type EndpointEntriesRemove_OutputNO_CONTENT = void;
 export type EndpointEntriesUpload_OutputOK = string;
 export type EndpointGuitarWorldDownload_OutputOK = string;
@@ -17,6 +18,7 @@ export type EndpointCollectionsRemove_OutputNO_CONTENT = void;
 
 export interface Contract {
   entries: {
+    checkMusescore: EndpointEntriesCheckMusescore;
     cleanup: EndpointEntriesCleanup;
     list: EndpointEntriesList;
     random: EndpointEntriesRandom;
@@ -42,6 +44,14 @@ export interface Contract {
     remove: EndpointCollectionsRemove;
     update: EndpointCollectionsUpdate;
   };
+}
+export interface EndpointEntriesCheckMusescore {
+  method: "get";
+  input: {};
+  output: {
+    OK: EndpointEntriesCheckMusescore_OutputOK;
+  };
+  media: null;
 }
 export interface EndpointEntriesCleanup {
   method: "post";
