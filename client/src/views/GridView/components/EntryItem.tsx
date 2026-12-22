@@ -45,7 +45,7 @@ function EntryItem({ entry }: { entry: ScoreLibraryEntry }) {
           alt=""
           aspectRatio="1 / 1.4142"
           bg={{ base: 'bg-100', dark: 'bg-800' }}
-          fallback="tabler:file-music"
+          fallbackIcon="tabler:file-music"
           fit="cover"
           objectPosition="top"
           overflow="hidden"

@@ -47,7 +47,7 @@ function EntryItem({ entry }: { entry: ScoreLibraryEntry }) {
       <Image
         alt=""
         bg={{ base: 'bg-200', dark: 'bg-800' }}
-        fallback="tabler:file-music"
+        fallbackIcon="tabler:file-music"
         fit="contain"
         r="sm"
         src={forgeAPI.getMedia({ key: entry.thumbnail, thumb: '0x512' })}
